@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Apps: Age Calculator + To‑Do List</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :focus-visible { outline: 2px solid rgba(99, 102, 241, 0.9); outline-offset: 2px; }
+    .scrollbar-thin::-webkit-scrollbar { height: 10px; width: 10px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.3); }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100">
+  <div class="mx-auto max-w-5xl px-4 py-10">
+    <header class="mb-8">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-3xl font-semibold tracking-tight">Mini Apps</h1>
+          <p class="mt-1 text-slate-300">Two single-page JavaScript projects: <span class="font-medium text-slate-100">Age Calculator</span> and <span class="font-medium text-slate-100">To‑Do List</span>.</p>
+        </div>
+        <div class="text-xs text-slate-400">
+          <div id="todayLabel" class="font-mono"></div>
+          <div class="mt-1">Uses your device’s local date</div>
+        </div>
+      </div>
+
+      <nav class="mt-6" aria-label="App tabs">
+        <div class="inline-flex rounded-2xl border border-white/10 bg-white/5 p-1">
+          <button type="button" class="tabBtn rounded-2xl px-4 py-2 text-sm font-medium text-slate-200 hover:bg-white/10" data-tab="todo" aria-selected="true">To‑Do List</button>
+          <button type="button" class="tabBtn rounded-2xl px-4 py-2 text-sm font-medium text-slate-200 hover:bg-white/10" data-tab="age" aria-selected="false">Age Calculator</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="rounded-2xl border border-white/10 bg-white/5 shadow-xl shadow-black/20">
+      <div class="p-6 sm:p-8">
+
+        <!-- ===================== TO-DO LIST ===================== -->
+        <section id="panelTodo" role="tabpanel" aria-label="To‑Do List">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 class="text-xl font-semibold tracking-tight">To‑Do List</h2>
+              <p class="mt-1 text-sm text-slate-300">Add tasks, mark complete, edit, delete — and keep them saved with <span class="font-mono">localStorage</span>.</p>
+            </div>
+            <div class="text-xs text-slate-400">
+              <div class="font-mono" id="todoStorageLabel"></div>
+              <button id="todoResetBtn" type="button" class="mt-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-white/10 active:bg-white/15">Reset demo data</button>
+            </div>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="lg:col-span-2">
+              <form id="todoForm" class="space-y-3" autocomplete="off">
+                <div class="flex flex-col gap-3 sm:flex-row">
+                  <div class="flex-1">
+                    <label for="taskInput" class="block text-sm font-medium text-slate-200">New task</label>
+                    <input id="taskInput" name="task" type="text" placeholder="e.g., Finish homework" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-slate-100 placeholder:text-slate-500 shadow-inner" maxlength="160" />
+                    <p class="mt-1 text-xs text-slate-400">Tip: press <span class="font-mono">Enter</span> to add.</p>
+                  </div>
+                  <div class="sm:self-end">
+                    <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center rounded-xl bg-indigo-500 px-5 py-3 font-medium text-white shadow-lg shadow-indigo-500/20 hover:bg-indigo-400 active:bg-indigo-600">Add Task</button>
+                  </div>
+                </div>
+
+                <div id="todoError" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-rose-100" role="alert" aria-live="polite"></div>
+              </form>
+
+              <div class="mt-5 rounded-2xl border border-white/10 bg-slate-950/30">
+                <div class="flex flex-col gap-3 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs uppercase tracking-wide text-slate-400">Filter</span>
+                    <div class="inline-flex rounded-xl border border-white/10 bg-white/5 p-1">
+                      <button type="button" class="filterBtn rounded-lg px-3 py-1.5 text-sm text-slate-200 hover:bg-white/10" data-filter="all" aria-pressed="true">All</button>
+                      <button type="button" class="filterBtn rounded-lg px-3 py-1.5 text-sm text-slate-200 hover:bg-white/10" data-filter="active" aria-pressed="false">Active</button>
+                      <button type="button" class="filterBtn rounded-lg px-3 py-1.5 text-sm text-slate-200 hover:bg-white/10" data-filter="completed" aria-pressed="false">Completed</button>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="text-xs text-slate-400"><span id="countRemaining" class="font-mono">0</span> remaining</div>
+                    <button id="clearCompletedBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-white/10 active:bg-white/15" disabled>Clear completed</button>
+                  </div>
+                </div>
+
+                <ul id="todoList" class="max-h-[420px] overflow-auto scrollbar-thin divide-y divide-white/10" aria-live="polite"></ul>
+
+                <div id="todoEmpty" class="hidden p-6 text-sm text-slate-300">No tasks yet. Add your first task above.</div>
+              </div>
+
+              <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <button id="exportBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-white/10 active:bg-white/15">Export tasks</button>
+                <div class="flex gap-2">
+                  <label class="sr-only" for="importInput">Import tasks JSON</label>
+                  <input id="importInput" type="file" accept="application/json" class="block w-full text-xs text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-slate-100 hover:file:bg-white/15" />
+                </div>
+              </div>
+
+              <p id="todoToast" class="mt-3 hidden text-xs text-emerald-200">Saved.</p>
+            </div>
+
+            <aside class="lg:col-span-1">
+              <div class="rounded-2xl border border-white/10 bg-slate-950/30 p-5">
+                <h3 class="text-sm font-semibold text-slate-100">Key concepts</h3>
+                <ul class="mt-3 space-y-2 text-sm text-slate-300 list-disc pl-5">
+                  <li><span class="font-semibold text-slate-200">CRUD</span>: create, read, update, delete tasks</li>
+                  <li><span class="font-semibold text-slate-200">Event handling</span>: submit, click, change, keyboard</li>
+                  <li><span class="font-semibold text-slate-200">Persistence</span>: <span class="font-mono">localStorage</span></li>
+                </ul>
+
+                <div class="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div class="text-xs uppercase tracking-wide text-slate-400">Stats</div>
+                  <div class="mt-2 grid grid-cols-3 gap-2">
+                    <div class="rounded-lg border border-white/10 bg-slate-950/40 p-3">
+                      <div class="text-[11px] text-slate-400">Total</div>
+                      <div id="statTotal" class="mt-1 font-mono text-lg">0</div>
+                    </div>
+                    <div class="rounded-lg border border-white/10 bg-slate-950/40 p-3">
+                      <div class="text-[11px] text-slate-400">Active</div>
+                      <div id="statActive" class="mt-1 font-mono text-lg">0</div>
+                    </div>
+                    <div class="rounded-lg border border-white/10 bg-slate-950/40 p-3">
+                      <div class="text-[11px] text-slate-400">Done</div>
+                      <div id="statDone" class="mt-1 font-mono text-lg">0</div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="mt-5 text-xs text-slate-500">Edits are saved immediately in your browser.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ===================== AGE CALCULATOR ===================== -->
+        <section id="panelAge" class="hidden" role="tabpanel" aria-label="Age Calculator">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 class="text-xl font-semibold tracking-tight">Age Calculator</h2>
+              <p class="mt-1 text-sm text-slate-300">Enter your date of birth to calculate your age in <span class="font-medium text-slate-100">years</span>, <span class="font-medium text-slate-100">months</span>, and <span class="font-medium text-slate-100">days</span>.</p>
+            </div>
+            <div class="text-xs text-slate-400">
+              Tip: Use valid dates (e.g., <span class="font-mono">29/02/2020</span> works; <span class="font-mono">31/04/2020</span> does not).
+            </div>
+          </div>
+
+          <div class="mt-6 rounded-2xl border border-white/10 bg-slate-950/30 p-6">
+            <form id="ageForm" class="space-y-6" novalidate>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label for="day" class="block text-sm font-medium text-slate-200">Day</label>
+                  <input id="day" name="day" type="number" inputmode="numeric" min="1" max="31" placeholder="DD" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-slate-100 placeholder:text-slate-500 shadow-inner" />
+                  <p class="mt-1 text-xs text-slate-400">1–31</p>
+                </div>
+
+                <div>
+                  <label for="month" class="block text-sm font-medium text-slate-200">Month</label>
+                  <select id="month" name="month" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-slate-100 shadow-inner">
+                    <option value="" selected>Choose…</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
+                  <p class="mt-1 text-xs text-slate-400">Select month</p>
+                </div>
+
+                <div>
+                  <label for="year" class="block text-sm font-medium text-slate-200">Year</label>
+                  <input id="year" name="year" type="number" inputmode="numeric" min="1900" placeholder="YYYY" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-slate-100 placeholder:text-slate-500 shadow-inner" />
+                  <p class="mt-1 text-xs text-slate-400">e.g., 1998</p>
+                </div>
+              </div>
+
+              <div id="errorBox" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-rose-100" role="alert" aria-live="polite"></div>
+
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-indigo-500 px-5 py-3 font-medium text-white shadow-lg shadow-indigo-500/20 hover:bg-indigo-400 active:bg-indigo-600">Calculate Age</button>
+                <button id="clearBtn" type="button" class="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-5 py-3 font-medium text-slate-100 hover:bg-white/10 active:bg-white/15">Clear</button>
+              </div>
+            </form>
+
+            <section id="resultCard" class="mt-8 hidden rounded-2xl border border-white/10 bg-slate-950/30 p-6" aria-live="polite">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h3 class="text-lg font-semibold">Result</h3>
+                  <p id="dobLabel" class="mt-1 text-sm text-slate-300"></p>
+                </div>
+                <div id="asOfLabel" class="text-xs text-slate-400 font-mono"></div>
+              </div>
+
+              <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div class="text-xs uppercase tracking-wide text-slate-400">Years</div>
+                  <div id="yearsOut" class="mt-1 text-3xl font-semibold">—</div>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div class="text-xs uppercase tracking-wide text-slate-400">Months</div>
+                  <div id="monthsOut" class="mt-1 text-3xl font-semibold">—</div>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div class="text-xs uppercase tracking-wide text-slate-400">Days</div>
+                  <div id="daysOut" class="mt-1 text-3xl font-semibold">—</div>
+                </div>
+              </div>
+
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <p id="summaryOut" class="text-sm text-slate-200"></p>
+                <button id="copyBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-white/10 active:bg-white/15">Copy result</button>
+              </div>
+
+              <p id="copyToast" class="mt-3 hidden text-xs text-emerald-200">Copied to clipboard.</p>
+            </section>
+          </div>
+
+          <footer class="mt-6 text-xs text-slate-500">
+            <p><span class="font-semibold text-slate-400">Key concepts:</span> DOM manipulation, JavaScript <span class="font-mono">Date</span> object, input validation.</p>
+          </footer>
+        </section>
+
+      </div>
+    </main>
+
+    <footer class="mt-8 text-xs text-slate-500">
+      <p>This page is a practice set for core web dev skills: HTML structure, Tailwind styling, and JavaScript interactivity.</p>
+    </footer>
+  </div>
+
+  <script>
+    // ---------- Shared helpers ----------
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatDob(d, m, y) { return `${pad2(d)}/${pad2(m)}/${y}`; }
+
+    function updateTodayLabel() {
+      const t = new Date();
+      const local = `${pad2(t.getDate())}/${pad2(t.getMonth() + 1)}/${t.getFullYear()}`;
+      $('#todayLabel').textContent = `Today: ${local}`;
+    }
+
+    // ---------- Tabs ----------
+    const tabKey = 'miniapps.activeTab.v1';
+    const tabBtns = $$('.tabBtn');
+    const panelTodo = $('#panelTodo');
+    const panelAge = $('#panelAge');
+
+    function setActiveTab(tab) {
+      const isTodo = tab === 'todo';
+      panelTodo.classList.toggle('hidden', !isTodo);
+      panelAge.classList.toggle('hidden', isTodo);
+
+      tabBtns.forEach(btn => {
+        const selected = btn.dataset.tab === tab;
+        btn.setAttribute('aria-selected', String(selected));
+        btn.classList.toggle('bg-white/10', selected);
+        btn.classList.toggle('text-white', selected);
+      });
+
+      localStorage.setItem(tabKey, tab);
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+    });
+
+    // ---------- To-Do List App ----------
+    const TODO_KEY = 'todo.tasks.v1';
+    const FILTER_KEY = 'todo.filter.v1';
+
+    const todoForm = $('#todoForm');
+    const taskInput = $('#taskInput');
+    const todoError = $('#todoError');
+    const todoList = $('#todoList');
+    const todoEmpty = $('#todoEmpty');
+    const todoToast = $('#todoToast');
+
+    const filterBtns = $$('.filterBtn');
+    const clearCompletedBtn = $('#clearCompletedBtn');
+
+    const statTotal = $('#statTotal');
+    const statActive = $('#statActive');
+    const statDone = $('#statDone');
+    const countRemaining = $('#countRemaining');
+
+    const exportBtn = $('#exportBtn');
+    const importInput = $('#importInput');
+    const todoStorageLabel = $('#todoStorageLabel');
+    const todoResetBtn = $('#todoResetBtn');
+
+    let tasks = [];
+    let filter = 'all';
+    let editingId = null;
+
+    function uid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    }
+
+    function showTodoError(msg) {
+      todoError.textContent = msg;
+      todoError.classList.remove('hidden');
+    }
+
+    function clearTodoError() {
+      todoError.classList.add('hidden');
+      todoError.textContent = '';
+    }
+
+    function toastSaved(text = 'Saved.') {
+      todoToast.textContent = text;
+      todoToast.classList.remove('hidden');
+      window.setTimeout(() => todoToast.classList.add('hidden'), 1200);
+    }
+
+    function saveTasks() {
+      localStorage.setItem(TODO_KEY, JSON.stringify(tasks));
+      toastSaved('Saved.');
+      updateStorageLabel();
+    }
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(TODO_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter(t => t && typeof t === 'object')
+          .map(t => ({
+            id: String(t.id ?? uid()),
+            text: String(t.text ?? '').slice(0, 160),
+            completed: Boolean(t.completed),
+            createdAt: Number(t.createdAt ?? Date.now())
+          }))
+          .filter(t => t.text.trim().length > 0);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFilter() {
+      localStorage.setItem(FILTER_KEY, filter);
+    }
+
+    function loadFilter() {
+      const f = localStorage.getItem(FILTER_KEY);
+      return (f === 'all' || f === 'active' || f === 'completed') ? f : 'all';
+    }
+
+    function updateStorageLabel() {
+      const bytes = (new Blob([localStorage.getItem(TODO_KEY) || ''])).size;
+      todoStorageLabel.textContent = `Storage: ${bytes.toLocaleString()} bytes`;
+    }
+
+    function getCounts() {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.completed).length;
+      const active = total - done;
+      return { total, active, done };
+    }
+
+    function getVisibleTasks() {
+      if (filter === 'active') return tasks.filter(t => !t.completed);
+      if (filter === 'completed') return tasks.filter(t => t.completed);
+      return tasks;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderTodo() {
+      // Update filter buttons
+      filterBtns.forEach(b => {
+        const on = b.dataset.filter === filter;
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('bg-white/10', on);
+        b.classList.toggle('text-white', on);
+      });
+
+      const { total, active, done } = getCounts();
+      statTotal.textContent = total;
+      statActive.textContent = active;
+      statDone.textContent = done;
+      countRemaining.textContent = active;
+
+      clearCompletedBtn.disabled = done === 0;
+
+      const visible = getVisibleTasks();
+      todoEmpty.classList.toggle('hidden', total !== 0);
+
+      if (visible.length === 0 && total !== 0) {
+        todoList.innerHTML = `
+          <li class="p-6 text-sm text-slate-300">
+            No tasks match this filter.
+          </li>
+        `;
+        return;
+      }
+
+      todoList.innerHTML = visible.map(t => {
+        const isEditing = editingId === t.id;
+        const text = escapeHtml(t.text);
+        const checked = t.completed ? 'checked' : '';
+        const line = t.completed ? 'line-through text-slate-400' : 'text-slate-100';
+
+        return `
+          <li class="p-4">
+            <div class="flex items-start gap-3">
+              <input
+                class="mt-1 h-5 w-5 rounded border-white/20 bg-slate-950/30"
+                type="checkbox"
+                data-action="toggle"
+                data-id="${t.id}"
+                ${checked}
+                aria-label="Mark task as completed"
+              />
+
+              <div class="min-w-0 flex-1">
+                ${isEditing ? `
+                  <label class="sr-only" for="edit_${t.id}">Edit task</label>
+                  <input
+                    id="edit_${t.id}"
+                    class="w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-slate-100 placeholder:text-slate-500 shadow-inner"
+                    type="text"
+                    data-edit-input
+                    data-id="${t.id}"
+                    value="${text}"
+                    maxlength="160"
+                  />
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    <button type="button" class="rounded-xl bg-indigo-500 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-400 active:bg-indigo-600" data-action="save" data-id="${t.id}">Save</button>
+                    <button type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-white/10 active:bg-white/15" data-action="cancel" data-id="${t.id}">Cancel</button>
+                    <span class="text-xs text-slate-400 self-center">Enter = save, Esc = cancel</span>
+                  </div>
+                ` : `
+                  <p class="break-words ${line}">${text}</p>
+                  <p class="mt-1 text-[11px] text-slate-500 font-mono">${new Date(t.createdAt).toLocaleString()}</p>
+                `}
+              </div>
+
+              <div class="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                ${isEditing ? '' : `
+                  <button type="button" class="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-white/10 active:bg-white/15" data-action="edit" data-id="${t.id}">Edit</button>
+                `}
+                <button type="button" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-100 hover:bg-rose-500/15 active:bg-rose-500/20" data-action="delete" data-id="${t.id}">Delete</button>
+              </div>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      // Focus the edit input after render
+      if (editingId) {
+        const inp = todoList.querySelector(`input[data-edit-input][data-id="${editingId}"]`);
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      }
+    }
+
+    function addTask(text) {
+      const clean = text.trim();
+      if (!clean) {
+        showTodoError('Please enter a task.');
+        return;
+      }
+      clearTodoError();
+      tasks.unshift({ id: uid(), text: clean, completed: false, createdAt: Date.now() });
+      editingId = null;
+      saveTasks();
+      renderTodo();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      if (editingId === id) editingId = null;
+      saveTasks();
+      renderTodo();
+    }
+
+    function toggleTask(id, completed) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.completed = completed;
+      saveTasks();
+      renderTodo();
+    }
+
+    function startEdit(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      editingId = id;
+      clearTodoError();
+      renderTodo();
+    }
+
+    function cancelEdit(id) {
+      if (editingId === id) editingId = null;
+      clearTodoError();
+      renderTodo();
+    }
+
+    function saveEdit(id, newText) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      const clean = newText.trim();
+      if (!clean) {
+        showTodoError('Task text cannot be empty.');
+        return;
+      }
+      t.text = clean;
+      editingId = null;
+      clearTodoError();
+      saveTasks();
+      renderTodo();
+    }
+
+    function clearCompleted() {
+      tasks = tasks.filter(t => !t.completed);
+      editingId = null;
+      saveTasks();
+      renderTodo();
+    }
+
+    todoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addTask(taskInput.value);
+      taskInput.value = '';
+      taskInput.focus();
+    });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        saveFilter();
+        renderTodo();
+      });
+    });
+
+    clearCompletedBtn.addEventListener('click', clearCompleted);
+
+    todoList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === 'delete') deleteTask(id);
+      if (action === 'edit') startEdit(id);
+      if (action === 'cancel') cancelEdit(id);
+      if (action === 'save') {
+        const inp = todoList.querySelector(`input[data-edit-input][data-id="${id}"]`);
+        saveEdit(id, inp ? inp.value : '');
+      }
+    });
+
+    todoList.addEventListener('change', (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement)) return;
+      if (el.matches('input[type="checkbox"][data-action="toggle"]')) {
+        toggleTask(el.dataset.id, el.checked);
+      }
+    });
+
+    todoList.addEventListener('keydown', (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement)) return;
+      if (!el.matches('input[data-edit-input]')) return;
+
+      const id = el.dataset.id;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEdit(id, el.value);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelEdit(id);
+      }
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      try {
+        const payload = JSON.stringify({ version: 1, exportedAt: Date.now(), tasks }, null, 2);
+        await navigator.clipboard.writeText(payload);
+        toastSaved('Export copied to clipboard.');
+      } catch {
+        // Fallback: download file
+        const payload = JSON.stringify({ version: 1, exportedAt: Date.now(), tasks }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tasks.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toastSaved('Export downloaded.');
+      }
+    });
+
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const incoming = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.tasks) ? parsed.tasks : null);
+        if (!incoming) {
+          showTodoError('Import failed: JSON must be an array of tasks or an object with a tasks array.');
+          return;
+        }
+        const normalized = incoming
+          .filter(t => t && typeof t === 'object')
+          .map(t => ({
+            id: String(t.id ?? uid()),
+            text: String(t.text ?? '').slice(0, 160).trim(),
+            completed: Boolean(t.completed),
+            createdAt: Number(t.createdAt ?? Date.now())
+          }))
+          .filter(t => t.text.length > 0);
+
+        // Merge by id (incoming wins)
+        const map = new Map(tasks.map(t => [t.id, t]));
+        normalized.forEach(t => map.set(t.id, t));
+        tasks = Array.from(map.values()).sort((a, b) => (b.createdAt - a.createdAt));
+
+        editingId = null;
+        clearTodoError();
+        saveTasks();
+        renderTodo();
+        toastSaved('Imported.');
+      } catch {
+        showTodoError('Import failed: invalid JSON file.');
+      } finally {
+        importInput.value = '';
+      }
+    });
+
+    todoResetBtn.addEventListener('click', () => {
+      const demo = [
+        { id: uid(), text: 'Add a new task', completed: false, createdAt: Date.now() - 1000 * 60 * 60 * 4 },
+        { id: uid(), text: 'Edit a task (click Edit)', completed: false, createdAt: Date.now() - 1000 * 60 * 60 * 3 },
+        { id: uid(), text: 'Mark a task complete', completed: true, createdAt: Date.now() - 1000 * 60 * 60 * 2 },
+        { id: uid(), text: 'Clear completed tasks', completed: true, createdAt: Date.now() - 1000 * 60 * 60 }
+      ];
+      tasks = demo;
+      editingId = null;
+      filter = 'all';
+      saveFilter();
+      saveTasks();
+      renderTodo();
+      toastSaved('Demo data loaded.');
+    });
+
+    // ---------- Age Calculator App ----------
+    const form = $('#ageForm');
+    const dayEl = $('#day');
+    const monthEl = $('#month');
+    const yearEl = $('#year');
+
+    const errorBox = $('#errorBox');
+    const resultCard = $('#resultCard');
+    const dobLabel = $('#dobLabel');
+    const asOfLabel = $('#asOfLabel');
+
+    const yearsOut = $('#yearsOut');
+    const monthsOut = $('#monthsOut');
+    const daysOut = $('#daysOut');
+    const summaryOut = $('#summaryOut');
+
+    const clearBtn = $('#clearBtn');
+    const copyBtn = $('#copyBtn');
+    const copyToast = $('#copyToast');
+
+    function toLocalDateNoon(y, mIndex0, d) {
+      return new Date(y, mIndex0, d, 12, 0, 0, 0);
+    }
+
+    function stripTimeToNoon(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0);
+    }
+
+    function daysInMonth(year, monthIndex0) {
+      return new Date(year, monthIndex0 + 1, 0).getDate();
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+      resultCard.classList.add('hidden');
+    }
+
+    function clearError() {
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+    }
+
+    function validateInputs() {
+      const d = Number(dayEl.value);
+      const m = Number(monthEl.value);
+      const y = Number(yearEl.value);
+
+      if (!dayEl.value || !monthEl.value || !yearEl.value) {
+        return { ok: false, message: 'Please enter day, month, and year.' };
+      }
+      if (!Number.isInteger(d) || !Number.isInteger(m) || !Number.isInteger(y)) {
+        return { ok: false, message: 'Day, month, and year must be numbers.' };
+      }
+      if (y < 1900 || y > 3000) {
+        return { ok: false, message: 'Please enter a reasonable year (1900–3000).' };
+      }
+      if (m < 1 || m > 12) {
+        return { ok: false, message: 'Month must be between 1 and 12.' };
+      }
+      if (d < 1 || d > 31) {
+        return { ok: false, message: 'Day must be between 1 and 31.' };
+      }
+
+      const maxDay = daysInMonth(y, m - 1);
+      if (d > maxDay) {
+        return { ok: false, message: `Invalid date: ${formatDob(d, m, y)}. That month has only ${maxDay} days.` };
+      }
+
+      const dob = toLocalDateNoon(y, m - 1, d);
+      const today = stripTimeToNoon(new Date());
+
+      if (dob.getTime() > today.getTime()) {
+        return { ok: false, message: 'Date of birth cannot be in the future.' };
+      }
+
+      return { ok: true, d, m, y, dob, today };
+    }
+
+    function calculateAgeParts(dob, today) {
+      let years = today.getFullYear() - dob.getFullYear();
+      let months = today.getMonth() - dob.getMonth();
+      let days = today.getDate() - dob.getDate();
+
+      if (days < 0) {
+        const prevMonthIndex = (today.getMonth() - 1 + 12) % 12;
+        const prevMonthYear = prevMonthIndex === 11 ? today.getFullYear() - 1 : today.getFullYear();
+        const dim = daysInMonth(prevMonthYear, prevMonthIndex);
+        days += dim;
+        months -= 1;
+      }
+
+      if (months < 0) {
+        months += 12;
+        years -= 1;
+      }
+
+      if (years < 0) {
+        years = 0; months = 0; days = 0;
+      }
+
+      return { years, months, days };
+    }
+
+    function plural(n, word) {
+      return n === 1 ? `${n} ${word}` : `${n} ${word}s`;
+    }
+
+    function renderResult({ d, m, y, dob, today }) {
+      const { years, months, days } = calculateAgeParts(dob, today);
+
+      yearsOut.textContent = years;
+      monthsOut.textContent = months;
+      daysOut.textContent = days;
+
+      dobLabel.textContent = `Date of Birth: ${formatDob(d, m, y)}`;
+      asOfLabel.textContent = `As of ${formatDob(today.getDate(), today.getMonth() + 1, today.getFullYear())}`;
+
+      summaryOut.textContent = `You are ${plural(years, 'year')}, ${plural(months, 'month')}, and ${plural(days, 'day')} old.`;
+      resultCard.classList.remove('hidden');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearError();
+      copyToast.classList.add('hidden');
+
+      const v = validateInputs();
+      if (!v.ok) {
+        showError(v.message);
+        return;
+      }
+      renderResult(v);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      dayEl.value = '';
+      monthEl.value = '';
+      yearEl.value = '';
+      clearError();
+      resultCard.classList.add('hidden');
+      copyToast.classList.add('hidden');
+      dayEl.focus();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        const text = summaryOut.textContent;
+        await navigator.clipboard.writeText(text);
+        copyToast.classList.remove('hidden');
+        window.setTimeout(() => copyToast.classList.add('hidden'), 1400);
+      } catch {
+        showError('Copy failed. Your browser may block clipboard access on this page.');
+      }
+    });
+
+    function clampDayToMonth() {
+      const d = Number(dayEl.value);
+      const m = Number(monthEl.value);
+      const y = Number(yearEl.value);
+      if (!dayEl.value || !monthEl.value || !yearEl.value) return;
+      if (!Number.isInteger(d) || !Number.isInteger(m) || !Number.isInteger(y)) return;
+      const maxDay = daysInMonth(y, m - 1);
+      dayEl.max = String(maxDay);
+      if (d > maxDay) dayEl.value = String(maxDay);
+    }
+
+    monthEl.addEventListener('change', clampDayToMonth);
+    yearEl.addEventListener('input', clampDayToMonth);
+
+    // ---------- Init ----------
+    updateTodayLabel();
+    setInterval(updateTodayLabel, 30_000);
+
+    tasks = loadTasks();
+    filter = loadFilter();
+    updateStorageLabel();
+    renderTodo();
+
+    const initialTab = localStorage.getItem(tabKey) || 'todo';
+    setActiveTab(initialTab === 'age' ? 'age' : 'todo');
+
+    // If no tasks exist, seed a tiny starter list (one-time) to demonstrate features.
+    if (tasks.length === 0 && !localStorage.getItem(TODO_KEY)) {
+      tasks = [
+        { id: uid(), text: 'Welcome! Add your first real task above.', completed: false, createdAt: Date.now() - 1000 * 60 * 30 },
+        { id: uid(), text: 'Try editing me (click Edit).', completed: false, createdAt: Date.now() - 1000 * 60 * 20 },
+        { id: uid(), text: 'Mark me complete using the checkbox.', completed: true, createdAt: Date.now() - 1000 * 60 * 10 }
+      ];
+      saveTasks();
+      renderTodo();
+    }
+  </script>
+</body>
+</html>
